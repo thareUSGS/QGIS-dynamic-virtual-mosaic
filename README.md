@@ -20,9 +20,8 @@ See [LICENSE](./LICENSE) for the full legal text.
 
 ## Install
 
-Copy the `dynamic_virtual_mosaic` folder into the QGIS user profile's Python
-plugins directory, then enable **Dynamic Virtual Mosaic** from
-**Plugins > Manage and Install Plugins > Installed**.
+1. Download the latest release (zip file) from GitHub
+2. In QGIS, choose **Plugins > Manage and Install Plugins > Install from ZIP**, select the downloaded ZIP, and confirm installation.
 
 ## Build a release
 
