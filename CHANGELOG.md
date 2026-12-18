@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+- Removed the confusing release-build instructions from the README.
+
 ## 0.6.0
 
 - Keep loaded source raster layers in sync with table order in the Layers

@@ -23,23 +23,6 @@ See [LICENSE](./LICENSE) for the full legal text.
 1. Download the latest release (zip file) from GitHub
 2. In QGIS, choose **Plugins > Manage and Install Plugins > Install from ZIP**, select the downloaded ZIP, and confirm installation.
 
-## Build a release
-
-The GitHub Actions workflow builds a QGIS-installable ZIP and publishes a
-GitHub Release when a version tag is pushed. The tag must match the version in
-`dynamic_virtual_mosaic/metadata.txt`, which must use three numeric components,
-with a `v` prefix on the tag. For example, for version `0.1.0`, push the tag
-with:
-
-```powershell
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-The release includes `QGIS-dynamic-virtual-mosaic-v0.1.0.zip`. The ZIP
-contains the `dynamic_virtual_mosaic` plugin folder at its root, ready for
-installation through QGIS's Plugin Manager.
-
 ## Use
 
 1. Open **Dynamic Virtual Mosaic** from the Plugins menu or toolbar.
