@@ -1,6 +1,6 @@
 """Widget layout for the Dynamic Virtual Mosaic plugin."""
 
-from qgis.PyQt.QtCore import Qt
+from qgis.PyQt.QtCore import Qt, QTimer
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -83,6 +83,24 @@ class DynamicVirtualMosaicDialog(QDialog):
         self.table.itemChanged.connect(controller.on_table_item_changed)
         layout.addWidget(self.table)
 
+        # Tell the controller whenever the displayed row order may have changed
+        # (move buttons, undo, editing an Order value, or sorting by a column).
+        # Several model signals fire for one change, so a zero-delay
+        # single-shot timer combines them into one call after the table update.
+        self._row_order_timer = QTimer(self)
+        self._row_order_timer.setSingleShot(True)
+        self._row_order_timer.setInterval(0)
+        self._row_order_timer.timeout.connect(controller.on_row_order_changed)
+        model = self.table.model()
+        for signal in (
+            model.layoutChanged,
+            model.rowsMoved,
+            model.rowsInserted,
+            model.rowsRemoved,
+            model.dataChanged,
+        ):
+            signal.connect(self._schedule_row_order_changed)
+
         # Keep related actions in separate rows so the table remains easy to scan.
         file_actions = QHBoxLayout()
         self._add_button(file_actions, "Add images", controller.add_images)
@@ -150,6 +168,20 @@ class DynamicVirtualMosaicDialog(QDialog):
             "Editable numeric priority. Click a column heading to sort; "
             "Save VRT uses the displayed row order."
         )
+
+    def _schedule_row_order_changed(self, *args):
+        """Queue one row-order notification after the current table update."""
+        self._row_order_timer.start()
+
+    def displayed_sources(self):
+        """Return the source path for each row, in the displayed order."""
+        sources = []
+        for row in range(self.table.rowCount()):
+            item = self.table.item(row, 1)
+            source = item.data(Qt.ItemDataRole.UserRole) if item else None
+            if source:
+                sources.append(source)
+        return sources
 
     def _add_button(self, layout, label, callback):
         """Add a parented control that invokes its matching controller action."""

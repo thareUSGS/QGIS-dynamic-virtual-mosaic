@@ -37,6 +37,9 @@ from .raster_utils import (
 class DynamicVirtualMosaicPlugin:
     """Manage a pending source list and save it as a VRT on user request."""
 
+    # Mirror the table order in the Layers panel for sources loaded as layers.
+    SYNC_LAYER_TREE = True
+
     def __init__(self, iface):
         self.iface = iface
         self.action = None
@@ -637,6 +640,88 @@ class DynamicVirtualMosaicPlugin:
         self.mosaic_layer = layer
         self.mosaic_layer_id = layer.id()
         self.displayed_path = normalized_path
+
+    # Layers panel order
+
+    def on_row_order_changed(self):
+        """Mirror the displayed table order in the Layers panel."""
+        if not self.SYNC_LAYER_TREE or self.widget is None:
+            return
+        self._sync_layer_tree_order(self.widget.displayed_sources())
+
+    def _source_layer_nodes(self, sources):
+        """Return layer tree nodes for the sources, in table order.
+
+        Only sources that are already loaded in the project as GDAL raster
+        layers have nodes. Images added from disk that aren't loaded as layers
+        are skipped, as is the mosaic VRT layer itself.
+        """
+        nodes_by_key = {}
+        root = QgsProject.instance().layerTreeRoot()
+        for node in root.findLayers():
+            layer = node.layer()
+            if (
+                isinstance(layer, QgsRasterLayer)
+                and layer.isValid()
+                and layer.providerType() == "gdal"
+                and layer.id() != self.mosaic_layer_id
+            ):
+                # Use the same normalization as Add from group, so the keys
+                # match the paths stored in the table.
+                key = path_key(normalize_source_path(layer.source()))
+                nodes_by_key.setdefault(key, []).append(node)
+
+        ordered_nodes = []
+        for source in sources:
+            ordered_nodes.extend(nodes_by_key.pop(path_key(source), []))
+        return ordered_nodes
+
+    def _sync_layer_tree_order(self, sources):
+        """Reorder source layers in the Layers panel so table row 1 is on top.
+
+        Layers stay in their current groups. Within each group, the matching
+        layers form one block that starts where the highest of them sits now;
+        other layers in that group that were between them move below the block.
+        """
+        root = QgsProject.instance().layerTreeRoot()
+        ordered_nodes = self._source_layer_nodes(sources)
+
+        nodes_by_parent = {}
+        for node in ordered_nodes:
+            parent = node.parent()
+            if parent is not None:
+                nodes_by_parent.setdefault(id(parent), (parent, []))[1].append(node)
+
+        for parent, nodes in nodes_by_parent.values():
+            if len(nodes) < 2:
+                continue
+            children = parent.children()
+            current = sorted(nodes, key=children.index)
+            if current == nodes:
+                continue  # Already in table order; avoid needless edits.
+            start = children.index(current[0])
+            # Insert the clones before removing the originals: QGIS removes a
+            # layer from the project when its last layer tree node is removed.
+            for offset, node in enumerate(nodes):
+                parent.insertChildNode(start + offset, node.clone())
+            for node in nodes:
+                parent.removeChildNode(node)
+
+        # With a custom render order (Layer Order panel), the Layers panel
+        # order doesn't control drawing, so apply the same order there too.
+        if root.hasCustomLayerOrder() and ordered_nodes:
+            ordered_layers = [node.layer() for node in ordered_nodes]
+            ordered_ids = {layer.id() for layer in ordered_layers}
+            custom_order = root.customLayerOrder()
+            slots = [
+                index
+                for index, layer in enumerate(custom_order)
+                if layer.id() in ordered_ids
+            ]
+            if len(slots) == len(ordered_layers):
+                for slot, layer in zip(slots, ordered_layers):
+                    custom_order[slot] = layer
+                root.setCustomLayerOrder(custom_order)
 
     # In-memory footprints and GeoPackage export
 
