@@ -49,9 +49,12 @@ installation through QGIS's Plugin Manager.
    separately.
 3. Use **Add from group** to import GDAL raster layers from a QGIS layer-tree
    group, including remote GeoTIFF/COG layers loaded from HTTPS URLs. Use
-   **Move up**, **Move down**, and **Remove** to edit the pending image
-   order. **Undo** restores the previous pending table and output selection;
-   it does not roll back a VRT that was already applied to disk.
+   **Move up**, **Move to top**, **Move down**, and **Remove** to edit the
+   pending image order. When a source is already loaded as a GDAL raster layer
+   in the project, table reordering also updates its position in the Layers
+   panel; layers remain in their current groups. **Undo** restores the previous
+   pending table and output selection; it does not roll back a VRT that was
+   already applied to disk.
    Click a column heading to sort the table. **Resolution X**, **Resolution
    Y**, and **Extent Area** are numeric columns; the editable numeric **Order**
    values and **Save VRT** use the currently displayed row order. Extent Area
